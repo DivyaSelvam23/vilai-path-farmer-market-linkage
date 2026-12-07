@@ -1,0 +1,10 @@
+{
+  "name": "VilaiPath",
+  "description": "Strengthening Market Linkages & Price Discovery for Farmers — Helping Farmers Find the Right Market at the Right Price.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
