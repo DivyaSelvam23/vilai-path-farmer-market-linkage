@@ -34,7 +34,7 @@ export function Navbar({ currentPage, onNavigate, language }: NavbarProps) {
           type="button"
           onClick={() => handleSelect('home')}
           className="flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D] rounded-md py-1 whitespace-nowrap shrink-0 cursor-pointer"
-          aria-label="VilaiPath Home"
+          aria-label={t.brandAria}
         >
           <svg
             width="28"
@@ -64,7 +64,7 @@ export function Navbar({ currentPage, onNavigate, language }: NavbarProps) {
 
         {/* Zone 2: 5 concise single-line navigation links */}
         <nav
-          aria-label="Main navigation"
+          aria-label={t.mainNavAria}
           className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium text-[#375242]"
         >
           {navLinks.map((item) => {
@@ -110,7 +110,7 @@ export function Navbar({ currentPage, onNavigate, language }: NavbarProps) {
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#D4E5D8] text-[#14532D] hover:bg-[#ECF5EE] transition-colors cursor-pointer"
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={mobileOpen ? t.closeMenuAria : t.openMenuAria}
             aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}

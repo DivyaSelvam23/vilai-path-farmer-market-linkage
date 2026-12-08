@@ -14,99 +14,95 @@ VilaiPath is a farmer-friendly agricultural decision-support web application des
 - Estimated transportation & loading expenses based on distance and vehicle size
 - Estimated net amount remaining after transportation expenses
 
-**Important Scope Notice:** VilaiPath is strictly a market information and price-discovery aid. It does **not** directly buy or sell crops, and all displayed prices, buyer figures, and logistics rates in this frontend build are **sample/demo data** for demonstration purposes—not real-time live mandi prices.
+**Important Scope Notice:** VilaiPath is strictly a market information and price-discovery aid. It does **not** directly buy or sell crops, and all market prices, buyer counts, and logistics figures seeded in the database are **sample/demo data** for demonstration purposes—not real-time live mandi prices.
 
 ---
 
-## Implemented Pages & Features
+## Architecture Overview
 
-1. **Home Page**
-   - Clean 3-zone navigation bar with VilaiPath logo and mobile navigation drawer
-   - Hero section featuring the project title, tagline, and harvest visual
-   - Short project objective overview
-   - Key features grid and 4-step workflow explanation
-   - **Three Farmer Access Methods**:
-     - *Smartphone Users*: Mobile-friendly responsive web interface
-     - *Basic Phone Users*: Planned IVR voice call support (future phase preview)
-     - *Farmers Needing Assistance*: Dedicated Village Facilitator Portal
-2. **Farmer Dashboard**
-   - Editable farmer profile card (sample farmer record)
-   - Active harvested crop preview card
-   - Market price overview, buyer demand overview, and transportation cost overview
-   - Top 3 recommended markets summary
-3. **Crop Details Form**
-   - Validated inputs for Crop Name (with custom crop option), Variety, Harvest Quantity (`kg` / `quintal`), Farmer Location, Harvest Date, and Notes
-   - Quick sample harvest presets (Paddy, Tomato, Turmeric)
-   - Local browser image upload with live preview and file validation
-   - Browser Web Speech API voice input option (where supported by the browser)
-4. **Market Comparison**
-   - Adjustable transport vehicle selector and optional custom ₹/km rate override
-   - Live search, demand filter (`All`, `High`, `Steady`, `Moderate`), max distance filter, and sorting
-   - Visual comparison bar charts (Net Return vs. Transport Cost, and Sample Rate ₹/kg)
-   - Full comparison table on desktop and responsive cards on mobile
-5. **Market Recommendation**
-   - Transparent scoring breakdown (net return after transport, buyer demand strength, haul proximity)
-   - Plain-language reasons and trade-off notes for top recommended markets
-   - Interactive 2–3 market side-by-side comparison matrix
-6. **Village Facilitator Portal**
-   - Assisted farmer lookup form with instant recommendation preview
-   - Printable farmer guidance slip (`window.print()`)
-   - Regional language switcher (`English`, `தமிழ்`, `हिन्दी`, `తెలుగు`, `ಕನ್ನಡ`) and browser Text-to-Speech readout (`window.speechSynthesis`)
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons, Motion
+- **Backend (`backend/`):** Python 3.11+, Flask REST API, Flask-CORS, scrypt authentication & HMAC-SHA256 Bearer tokens
+- **Database (`backend/database/schema.sql`):** MySQL relational database (`farmers`, `crop_submissions`, `markets`, `market_crop_prices`, `buyer_demand`, `market_distances`, `transport_rate_configs`, `facilitator_logs`, plus a separate `agmarknet_price_cache` table strictly marked `is_sample_data = FALSE`)
 
----
+### Implemented REST API Endpoints
 
-## Technology Stack & Future Integration Readiness
-
-- **Frontend (Implemented):** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons, Motion
-- **Backend Readiness (Planned):** Clean typed API contract in `src/services/apiContract.ts` ready for future **Python Flask** REST endpoints (`/api/crops`, `/api/markets/compare`, `/api/markets/recommend`, `/api/facilitator/logs`)
-- **Database Readiness (Planned):** Reference **MySQL** relational schema provided in `database/schema.sql`
-
-> **Note:** Live market feeds, IVR telephony, Python Flask backend execution, and MySQL database persistence are **not** active in this frontend demonstration.
+- `GET /api/health` — Backend & MySQL database connectivity check
+- **Farmer Management:**
+  - `POST /api/farmers/register` — Register a farmer account (scrypt password hashing)
+  - `POST /api/farmers/login` — Sign in and obtain a Bearer token
+  - `GET /api/farmers/profile` · `PUT /api/farmers/profile` — Protected profile read/update
+- **Crop Management:**
+  - `POST /api/crops` — Save harvested crop details
+  - `GET /api/crops` · `GET /api/crops/<id>` — Retrieve crop submissions
+- **Market Prices & Buyer Demand:**
+  - `GET /api/markets/prices` · `POST /api/markets/prices` — Retrieve/store sample crop prices
+  - `GET /api/markets/agmarknet` — Fetch official AGMARKNET (`data.gov.in`) daily mandi prices when `DATA_GOV_API_KEY` is configured
+  - `GET /api/markets/demand` · `POST /api/markets/demand` — Retrieve/store buyer demand per crop
+- **Transport, Comparison & Recommendations:**
+  - `POST /api/transport/estimate` — Calculate haulage, loading/toll fees, and net return
+  - `GET /api/markets/compare` — Compare sample markets by crop, quantity, origin, and vehicle
+  - `POST /api/markets/recommend` — Rank markets with plain-language explanations
+- **Village Facilitator Desk:**
+  - `GET /api/facilitator/logs` · `POST /api/facilitator/logs` — Persist and list assisted farmer lookups
 
 ---
 
 ## Setup & Run Instructions
 
-### Prerequisites
-- Node.js 18+ and npm
-
-### Local Development
+### 1. MySQL Database Setup
 ```bash
-# 1. Install dependencies
+# Execute the MySQL schema (optional; backend/app.py also creates tables & seeds sample data on boot)
+mysql -u root -p < backend/database/schema.sql
+```
+
+Configure environment variables in a local `.env` file (copied from `.env.example`, never committed):
+```env
+DB_ENGINE=mysql
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
+MYSQL_USER=your_mysql_user
+MYSQL_PASSWORD=your_mysql_password
+MYSQL_DATABASE=vilaipath_db
+FLASK_PORT=5000
+CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+# Optional official AGMARKNET Open Government Data key (server-side only):
+DATA_GOV_API_KEY=
+AGMARKNET_RESOURCE_ID=9ef84268-d588-465a-a308-a864a43d0070
+AGMARKNET_CACHE_TTL_SECONDS=21600
+```
+
+### 2. Python Flask Backend
+```bash
+# Create and activate a virtual environment
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+
+# Install backend dependencies (includes gunicorn for production)
+pip install -r backend/requirements.txt
+
+# Start the Flask development server (http://localhost:5000)
+python -m backend.app
+
+# Or serve in production via Gunicorn WSGI (or build backend/Dockerfile)
+gunicorn --bind 0.0.0.0:5000 --workers 2 --threads 4 backend.wsgi:app
+```
+
+### 3. React Frontend
+```bash
+# Install frontend dependencies
 npm install
 
-# 2. Start the development server (runs on port 3000)
+# Start the Vite dev server (http://localhost:3000, proxies /api -> http://127.0.0.1:5000)
 npm run dev
 
-# 3. Type-check and build for production
+# Type-check and build for production
 npm run lint
 npm run build
 ```
 
----
+> If the Flask server is not running when previewing the frontend, the UI automatically displays a clear offline notice and falls back to clearly labelled sample/demo data.
 
-## Project Structure
-
-```text
-├── database/
-│   └── schema.sql                # Reference MySQL schema for future integration
-├── src/
-│   ├── assets/images/            # Generated agricultural photography assets
-│   ├── components/               # Reusable UI components (Navbar, UtilityBar, Footer, etc.)
-│   ├── data/
-│   │   └── sampleMarkets.ts      # Clearly labelled sample/demo market dataset
-│   ├── i18n/
-│   │   └── translations.ts       # Regional language dictionary (EN, TA, HI, TE, KN)
-│   ├── pages/                    # Home, Dashboard, CropDetails, Comparison, Recommendation, Facilitator
-│   ├── services/
-│   │   ├── apiContract.ts        # Future Flask API integration contract
-│   │   └── marketEngine.ts       # Transport cost & explainable recommendation engine
-│   ├── types/
-│   │   └── vilaipath.ts          # TypeScript interfaces
-│   ├── App.tsx                   # Root navigation and shared harvest state
-│   ├── index.css                 # Tailwind CSS configuration and typography rules
-│   └── main.tsx                  # React entry point
-├── index.html
-├── metadata.json
-└── package.json
+### 4. Backend Verification Tests
+```bash
+python3 -m unittest backend/tests/test_backend.py -v
 ```

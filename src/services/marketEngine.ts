@@ -31,10 +31,11 @@ export const VEHICLE_RATES: Record<
   },
 };
 
-const DEMAND_SCORE_MAP: Record<DemandLevel, number> = {
+const DEMAND_SCORE_MAP: Record<DemandLevel | 'Unavailable', number> = {
   High: 100,
   Steady: 76,
   Moderate: 52,
+  Unavailable: 50,
 };
 
 export function toKg(quantity: number, unit: 'kg' | 'quintal'): number {
@@ -141,7 +142,7 @@ export function evaluateMarkets(
   const bestNetId = [...scored].sort((a, b) => b.estimatedNetInr - a.estimatedNetInr)[0]?.market.id;
   const closestId = [...scored].sort((a, b) => a.distanceKm - b.distanceKm)[0]?.market.id;
   const highestDemandId = [...scored].sort(
-    (a, b) => b.market.activeSampleBuyers - a.market.activeSampleBuyers
+    (a, b) => (b.market.activeSampleBuyers ?? 0) - (a.market.activeSampleBuyers ?? 0)
   )[0]?.market.id;
 
   const lowestNet = Math.min(...scored.map((s) => s.estimatedNetInr));

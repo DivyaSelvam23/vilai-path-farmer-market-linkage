@@ -1,14 +1,66 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
+import http from 'http';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
+
+function flaskApiDevBridge(): Plugin {
+  return {
+    name: 'flask-api-dev-bridge',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api', (req, res) => {
+        const targetPath = `/api${req.url || ''}`;
+        const proxyReq = http.request(
+          {
+            hostname: '127.0.0.1',
+            port: 5000,
+            path: targetPath,
+            method: req.method || 'GET',
+            headers: {
+              ...req.headers,
+              host: '127.0.0.1:5000',
+            },
+            timeout: 1500,
+          },
+          (proxyRes) => {
+            res.statusCode = proxyRes.statusCode || 200;
+            Object.entries(proxyRes.headers).forEach(([key, val]) => {
+              if (val !== undefined) {
+                res.setHeader(key, val);
+              }
+            });
+            proxyRes.pipe(res);
+          }
+        );
+
+        proxyReq.on('error', () => {
+          if (res.headersSent) return;
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(
+            JSON.stringify({
+              offlineDemoMode: true,
+              backendConnected: false,
+              message:
+                'Flask backend is not running on 127.0.0.1:5000; using offline sample/demo data.',
+            })
+          );
+        });
+
+        req.pipe(proxyReq);
+      });
+    },
+  };
+}
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      flaskApiDevBridge(),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

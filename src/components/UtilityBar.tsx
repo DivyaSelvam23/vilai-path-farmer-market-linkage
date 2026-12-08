@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Volume2, Square, Globe } from 'lucide-react';
 import { LANGUAGE_OPTIONS, TRANSLATIONS } from '../i18n/translations';
+import { speakInLanguage, stopSpeaking } from '../services/voiceService';
 import { LanguageCode } from '../types/vilaipath';
 
 interface UtilityBarProps {
@@ -16,41 +17,33 @@ export function UtilityBar({
 }: UtilityBarProps) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speechNotice, setSpeechNotice] = useState<string | null>(null);
-  const t = TRANSLATIONS[language].common;
+  const bundle = TRANSLATIONS[language];
+  const t = bundle.common;
 
-  const speechSupported =
-    typeof window !== 'undefined' &&
-    'speechSynthesis' in window &&
-    typeof SpeechSynthesisUtterance !== 'undefined';
+  useEffect(() => {
+    stopSpeaking();
+    setIsSpeaking(false);
+    setSpeechNotice(null);
+  }, [language]);
 
-  const handleToggleSpeech = () => {
-    if (!speechSupported) {
-      setSpeechNotice(t.speechUnsupported);
-      return;
-    }
-
+  const handleToggleSpeech = async () => {
     setSpeechNotice(null);
     if (isSpeaking) {
-      window.speechSynthesis.cancel();
+      stopSpeaking();
       setIsSpeaking(false);
       return;
     }
 
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(speechSummaryText);
-    const langMap: Record<LanguageCode, string> = {
-      en: 'en-IN',
-      ta: 'ta-IN',
-      hi: 'hi-IN',
-      te: 'te-IN',
-      kn: 'kn-IN',
-    };
-    utterance.lang = langMap[language];
-    utterance.rate = 0.95;
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    setIsSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    await speakInLanguage({
+      text: speechSummaryText,
+      language,
+      unsupportedMessage: t.speechUnsupported,
+      missingVoiceMessage: t.missingVoiceForLang(bundle.langDisplayNames[language]),
+      playbackErrorMessage: t.speechPlaybackError,
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+      onNotice: (msg) => setSpeechNotice(msg),
+    });
   };
 
   return (
@@ -106,7 +99,9 @@ export function UtilityBar({
 
       {speechNotice && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-2">
-          <p className="text-xs text-[#92400E]">{speechNotice}</p>
+          <p className="text-xs text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg px-3 py-1.5">
+            {speechNotice}
+          </p>
         </div>
       )}
     </div>

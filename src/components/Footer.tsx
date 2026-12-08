@@ -7,7 +7,8 @@ interface FooterProps {
 }
 
 export function Footer({ onNavigate, language }: FooterProps) {
-  const t = TRANSLATIONS[language].nav;
+  const nav = TRANSLATIONS[language].nav;
+  const f = TRANSLATIONS[language].footer;
 
   return (
     <footer className="bg-[#F6FAF7] border-t border-[#D8E7DC] mt-16 no-print">
@@ -34,15 +35,15 @@ export function Footer({ onNavigate, language }: FooterProps) {
               </span>
             </div>
             <p className="text-sm text-[#3E5949] max-w-md leading-relaxed">
-              Strengthening Market Linkages &amp; Price Discovery for Farmers. Helping farmers compare sample crop prices, buyer demand, and transport expenses before choosing where to sell.
+              {f.description}
             </p>
-            <p className="text-xs text-[#54705F]">
-              Decision-support demonstration only. Does not directly buy or sell crops.
-            </p>
+            <p className="text-xs text-[#54705F]">{f.disclaimer}</p>
           </div>
 
           <div className="md:col-span-3 space-y-2.5">
-            <h3 className="text-sm font-semibold text-[#122319]">Platform Pages</h3>
+            <h3 className="text-sm font-semibold text-[#122319]">
+              {f.platformPagesHeading}
+            </h3>
             <ul className="space-y-2 text-sm text-[#466151]">
               <li>
                 <button
@@ -50,7 +51,7 @@ export function Footer({ onNavigate, language }: FooterProps) {
                   onClick={() => onNavigate('home')}
                   className="hover:text-[#14532D] transition-colors cursor-pointer"
                 >
-                  {t.home}
+                  {nav.home}
                 </button>
               </li>
               <li>
@@ -59,7 +60,7 @@ export function Footer({ onNavigate, language }: FooterProps) {
                   onClick={() => onNavigate('dashboard')}
                   className="hover:text-[#14532D] transition-colors cursor-pointer"
                 >
-                  {t.dashboard}
+                  {nav.dashboard}
                 </button>
               </li>
               <li>
@@ -68,7 +69,7 @@ export function Footer({ onNavigate, language }: FooterProps) {
                   onClick={() => onNavigate('crop-details')}
                   className="hover:text-[#14532D] transition-colors cursor-pointer"
                 >
-                  {t.cropDetails}
+                  {nav.cropDetails}
                 </button>
               </li>
               <li>
@@ -77,7 +78,7 @@ export function Footer({ onNavigate, language }: FooterProps) {
                   onClick={() => onNavigate('comparison')}
                   className="hover:text-[#14532D] transition-colors cursor-pointer"
                 >
-                  {t.comparison}
+                  {nav.comparison}
                 </button>
               </li>
               <li>
@@ -86,7 +87,7 @@ export function Footer({ onNavigate, language }: FooterProps) {
                   onClick={() => onNavigate('recommendation')}
                   className="hover:text-[#14532D] transition-colors cursor-pointer"
                 >
-                  {t.recommendation}
+                  {nav.recommendation}
                 </button>
               </li>
             </ul>
@@ -94,24 +95,24 @@ export function Footer({ onNavigate, language }: FooterProps) {
 
           <div className="md:col-span-4 space-y-2.5">
             <h3 className="text-sm font-semibold text-[#122319]">
-              Technical Architecture &amp; Scope
+              {f.architectureHeading}
             </h3>
             <p className="text-sm text-[#466151] leading-relaxed">
-              Frontend demonstration built with React and Tailwind CSS using clearly labelled sample market data. Structured with clean service contracts for future Python Flask REST API and MySQL database integration, plus planned IVR phone support.
+              {f.architectureDesc}
             </p>
             <button
               type="button"
               onClick={() => onNavigate('facilitator')}
               className="text-sm font-semibold text-[#14532D] hover:underline cursor-pointer"
             >
-              Open {t.facilitatorCta} →
+              {f.openPortalPrefix} {nav.facilitatorCta} →
             </button>
           </div>
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#54705F]">
-          <p>VilaiPath · Academic Mini-Project Demonstration · Sample / Demo Data Mode</p>
-          <p>React + Tailwind CSS Frontend · Ready for Future Python Flask &amp; MySQL Integration</p>
+          <p>{f.bottomLeft}</p>
+          <p>{f.bottomRight}</p>
         </div>
       </div>
     </footer>
